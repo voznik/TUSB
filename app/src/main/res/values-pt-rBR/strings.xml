@@ -12,6 +12,7 @@
     <string name="tonenet_retry">Tentar novamente</string>
     <string name="back">Voltar</string>
     <string name="nav_tools">Ferramentas</string>
+    <string name="nav_looper">Looper</string>
     <string name="nav_menu">Menu</string>
     <string name="status_waiting_usb">Aguardando ToneX One via USB-C...</string>
     <string name="connect_title">Controlador ToneX One</string>

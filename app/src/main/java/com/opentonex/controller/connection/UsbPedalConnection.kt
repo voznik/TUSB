@@ -234,7 +234,8 @@ class UsbPedalConnection(
             rawState = state.rawState,
             activeSlotOffset = TonexMessages.activeSlotOffset(state.rawState, fieldsOffset),
             newSlotValue = TonexMessages.slotToByte(state.activeSlot),
-            bypass = state.bypassMode
+            bypass = state.bypassMode,
+            preserveDirectMonitor = true
         )
         android.util.Log.d("ToneXConn", "writeGlobalState (${payload.size}B)")
         emitRequestEvent(requestKind = "write_global_state", payload = payload)

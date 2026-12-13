@@ -11,6 +11,7 @@ orgJson = "20240303"
 usbSerial = "3.10.0"
 navigationCompose = "2.8.0"
 lifecycleCompose = "2.8.4"
+oboe = "1.10.0"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
@@ -30,8 +31,10 @@ lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-com
 compose-material3-window-size = { module = "androidx.compose.material3:material3-window-size-class" }
 compose-foundation = { module = "androidx.compose.foundation:foundation" }
 compose-material-icons = { module = "androidx.compose.material:material-icons-extended" }
+oboe = { module = "com.google.oboe:oboe", version.ref = "oboe" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
+android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

@@ -38,6 +38,9 @@ class MidiCommandDispatcher(
     /** Chamado quando o Learn captura um CC; o dono persiste no MidiMappingStore. */
     var onLearned: ((MidiAction, Int) -> Unit)? = null
 
+    /** Intercepta mensagens quando nao esta em modo Learn; retornar true consome a mensagem. */
+    var messageInterceptor: ((MidiMessage) -> Boolean)? = null
+
     fun startLearn(action: MidiAction) {
         _learnTarget.value = action
     }
@@ -49,6 +52,9 @@ class MidiCommandDispatcher(
     fun dispatch(message: MidiMessage) {
         _lastMessage.value = message
         val learn = _learnTarget.value
+        if (learn == null && messageInterceptor?.invoke(message) == true) {
+            return
+        }
         if (learn != null) {
             val key = when (message) {
                 is MidiMessage.ControlChange -> message.controller

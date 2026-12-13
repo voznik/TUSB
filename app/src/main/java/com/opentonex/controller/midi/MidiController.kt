@@ -34,6 +34,11 @@ class MidiController(
     val learnTarget: StateFlow<MidiAction?> = dispatcher.learnTarget
     val lastMessage: StateFlow<MidiMessage?> = dispatcher.lastMessage
     val isMidiSupported: Boolean get() = inputManager.isMidiSupported
+    var messageInterceptor: ((MidiMessage) -> Boolean)?
+        get() = dispatcher.messageInterceptor
+        set(value) {
+            dispatcher.messageInterceptor = value
+        }
 
     fun startBleScan() = inputManager.startBleScan()
     fun stopBleScan() = inputManager.stopBleScan()

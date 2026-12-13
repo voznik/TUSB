@@ -27,6 +27,7 @@ class TonexGlobalsTest {
         assertEquals(166.437f, TonexGlobals.read(realState, GlobalSetting.TEMPO)!!, 0.001f)
         assertEquals(0f, TonexGlobals.read(realState, GlobalSetting.TEMPO_SOURCE)!!, 0f)
         assertEquals(1f, TonexGlobals.read(realState, GlobalSetting.TUNER_OUTPUT)!!, 0f)
+        assertEquals(1f, TonexGlobals.read(realState, GlobalSetting.DIRECT_MONITOR)!!, 0f)
     }
 
     @Test fun `parseState agrees with the global reader`() {
@@ -36,6 +37,7 @@ class TonexGlobalsTest {
         assertEquals(166, state.tempo)
         assertFalse(state.tempoFromPreset)
         assertTrue(state.tunerThru)
+        assertTrue(state.directMonitor)
     }
 
     @Test fun `write changes only the bytes of the setting`() {
@@ -44,7 +46,8 @@ class TonexGlobalsTest {
             GlobalSetting.TUNER_REFERENCE to 432f,
             GlobalSetting.TEMPO to 96f,
             GlobalSetting.TEMPO_SOURCE to 1f,
-            GlobalSetting.TUNER_OUTPUT to 0f
+            GlobalSetting.TUNER_OUTPUT to 0f,
+            GlobalSetting.DIRECT_MONITOR to 0f
         )
         cases.forEach { (setting, value) ->
             val written = TonexGlobals.write(realState, setting, value)
@@ -118,5 +121,30 @@ class TonexGlobalsTest {
         val knob = hex("B9 03 81 09 03 0A 02 B9 04 02 00 15 88 33 33 03 41")
         assertNull(TonexGlobals.parseMasterVolume(knob))
         assertNull(TonexGlobals.parseMasterVolume(realState))
+    }
+
+    @Test fun `direct monitor write and preserveDirectMonitor in buildSlotChangePayload`() {
+        val muted = TonexGlobals.write(realState, GlobalSetting.DIRECT_MONITOR, 0f)
+        assertEquals(0f, TonexGlobals.read(muted, GlobalSetting.DIRECT_MONITOR)!!, 0f)
+        assertFalse(TonexMessages.parseState(muted, fieldsOffset = 22).directMonitor)
+
+        val restored = TonexGlobals.write(muted, GlobalSetting.DIRECT_MONITOR, 1f)
+        assertEquals(1f, TonexGlobals.read(restored, GlobalSetting.DIRECT_MONITOR)!!, 0f)
+        assertTrue(TonexMessages.parseState(restored, fieldsOffset = 22).directMonitor)
+
+        val preserved = TonexMessages.buildSlotChangePayload(
+            rawState = muted,
+            activeSlotOffset = TonexMessages.activeSlotOffset(muted, 22),
+            newSlotValue = TonexMessages.slotToByte(Slot.A),
+            preserveDirectMonitor = true
+        )
+        assertEquals(0, preserved[preserved.size - 7].toInt() and 0xFF)
+
+        val forcedOn = TonexMessages.buildSlotChangePayload(
+            rawState = muted,
+            activeSlotOffset = TonexMessages.activeSlotOffset(muted, 22),
+            newSlotValue = TonexMessages.slotToByte(Slot.A)
+        )
+        assertEquals(1, forcedOn[forcedOn.size - 7].toInt() and 0xFF)
     }
 }

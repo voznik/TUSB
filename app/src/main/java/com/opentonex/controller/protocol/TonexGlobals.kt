@@ -19,7 +19,9 @@ enum class GlobalSetting(val min: Float, val max: Float) {
     /** StateData[len-6]: 0 = tempo global, 1 = tempo do preset. */
     TEMPO_SOURCE(0f, 1f),
     /** StateData[21]: 0 = afinador muta a saida, 1 = som passa (thru). */
-    TUNER_OUTPUT(0f, 1f)
+    TUNER_OUTPUT(0f, 1f),
+    /** StateData[len-7]: 0 = mute/off, 1 = on. */
+    DIRECT_MONITOR(0f, 1f)
 }
 
 object TonexGlobals {
@@ -30,6 +32,7 @@ object TonexGlobals {
     private const val TRIM_TAG_BODY = 14
     private const val TUNER_OUTPUT_BODY = 21
     private const val TUNER_REF_TAG_END = 10
+    private const val DIRECT_MONITOR_END = 7
     private const val TEMPO_SOURCE_END = 6
     private const val TEMPO_TAG_END = 5
 
@@ -39,7 +42,7 @@ object TonexGlobals {
         return when (setting) {
             GlobalSetting.INPUT_TRIM, GlobalSetting.TEMPO -> TaggedValue.decodeFloat(rawState, pos).value
             GlobalSetting.TUNER_REFERENCE -> TaggedValue.decodeU16(rawState, pos).value.toFloat()
-            GlobalSetting.TEMPO_SOURCE, GlobalSetting.TUNER_OUTPUT -> (rawState[pos].toInt() and 0xFF).toFloat()
+            GlobalSetting.TEMPO_SOURCE, GlobalSetting.TUNER_OUTPUT, GlobalSetting.DIRECT_MONITOR -> (rawState[pos].toInt() and 0xFF).toFloat()
         }
     }
 
@@ -57,7 +60,7 @@ object TonexGlobals {
         val encoded = when (setting) {
             GlobalSetting.INPUT_TRIM, GlobalSetting.TEMPO -> TaggedValue.encodeFloat(clamped)
             GlobalSetting.TUNER_REFERENCE -> TaggedValue.encodeU16(Math.round(clamped), U16_TAG)
-            GlobalSetting.TEMPO_SOURCE, GlobalSetting.TUNER_OUTPUT -> byteArrayOf(Math.round(clamped).toByte())
+            GlobalSetting.TEMPO_SOURCE, GlobalSetting.TUNER_OUTPUT, GlobalSetting.DIRECT_MONITOR -> byteArrayOf(Math.round(clamped).toByte())
         }
         encoded.copyInto(updated, pos)
         return updated
@@ -78,6 +81,9 @@ object TonexGlobals {
             }
             GlobalSetting.TUNER_OUTPUT -> (HEADER + TUNER_OUTPUT_BODY).takeIf {
                 tagged(HEADER + TRIM_TAG_BODY, FLOAT_TAG) != null
+            }
+            GlobalSetting.DIRECT_MONITOR -> (end - DIRECT_MONITOR_END).takeIf {
+                tagged(end - TEMPO_TAG_END, FLOAT_TAG) != null && tagged(end - TUNER_REF_TAG_END, U16_TAG) != null
             }
         }
     }

@@ -15,3 +15,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "ToneXController"
 include(":app")
+include(":looper")

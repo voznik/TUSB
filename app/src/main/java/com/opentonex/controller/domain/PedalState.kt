@@ -81,6 +81,8 @@ data class PedalState(
     val tempoFromPreset: Boolean = false,
     /** true = o som passa enquanto o afinador esta ligado; false = saida mutada. */
     val tunerThru: Boolean = true,
+    /** true = direct monitor ON; false = mute/off. */
+    val directMonitor: Boolean = true,
     /**
      * TODOS os floats do bloco de parametros do detalhe 0x0304 do preset ATIVO, na ordem
      * da tabela tonex_params. Necessario para os controles de efeito com indice dinamico
@@ -266,6 +268,7 @@ data class PedalState(
             GlobalSetting.TEMPO -> copy(tempo = Math.round(clamped), rawState = raw)
             GlobalSetting.TEMPO_SOURCE -> copy(tempoFromPreset = clamped >= 0.5f, rawState = raw)
             GlobalSetting.TUNER_OUTPUT -> copy(tunerThru = clamped >= 0.5f, rawState = raw)
+            GlobalSetting.DIRECT_MONITOR -> copy(directMonitor = clamped >= 0.5f, rawState = raw)
         }
     }
 
@@ -284,6 +287,7 @@ data class PedalState(
             bypassMode == other.bypassMode &&
             tempoFromPreset == other.tempoFromPreset &&
             tunerThru == other.tunerThru &&
+            directMonitor == other.directMonitor &&
             presetParameters == other.presetParameters &&
             rawState.contentEquals(other.rawState)
     }
@@ -301,6 +305,7 @@ data class PedalState(
         result = 31 * result + bypassMode.hashCode()
         result = 31 * result + tempoFromPreset.hashCode()
         result = 31 * result + tunerThru.hashCode()
+        result = 31 * result + directMonitor.hashCode()
         result = 31 * result + presetParameters.hashCode()
         result = 31 * result + rawState.contentHashCode()
         return result

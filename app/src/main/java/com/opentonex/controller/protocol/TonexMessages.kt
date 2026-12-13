@@ -303,19 +303,31 @@ object TonexMessages {
      * "direct monitor ON" (comum a todo comando de escrita de estado) e remonta o comando
      * completo com o header/sufixo de COMANDO (ver [setStateCommandSuffix]).
      */
-    private fun rebuildStateCommand(rawState: ByteArray, mutateBody: (ByteArray) -> Unit): ByteArray {
+    private fun rebuildStateCommand(
+        rawState: ByteArray,
+        preserveDirectMonitor: Boolean = false,
+        mutateBody: (ByteArray) -> Unit
+    ): ByteArray {
         val typeHeader = rawState.copyOfRange(0, 5)
         val body = rawState.copyOfRange(STATE_RESPONSE_HEADER_LENGTH, rawState.size)
         mutateBody(body)
         // direct monitor ON: sem isso o pedal muta o audio quando conectado via USB
-        if (body.size > DIRECT_MONITOR_END_OFFSET) body[body.size - DIRECT_MONITOR_END_OFFSET] = 1
+        if (!preserveDirectMonitor && body.size > DIRECT_MONITOR_END_OFFSET) {
+            body[body.size - DIRECT_MONITOR_END_OFFSET] = 1
+        }
         return typeHeader + setStateCommandSuffix(body.size) + body
     }
 
-    fun buildSlotChangePayload(rawState: ByteArray, activeSlotOffset: Int, newSlotValue: Int, bypass: Boolean = false): ByteArray {
+    fun buildSlotChangePayload(
+        rawState: ByteArray,
+        activeSlotOffset: Int,
+        newSlotValue: Int,
+        bypass: Boolean = false,
+        preserveDirectMonitor: Boolean = false
+    ): ByteArray {
         require(activeSlotOffset in rawState.indices) { "offset de slot fora do estado" }
         require(rawState.size > STATE_RESPONSE_HEADER_LENGTH) { "rawState curto demais para conter o header de resposta" }
-        return rebuildStateCommand(rawState) { body ->
+        return rebuildStateCommand(rawState, preserveDirectMonitor = preserveDirectMonitor) { body ->
             body[activeSlotOffset - STATE_RESPONSE_HEADER_LENGTH] = newSlotValue.toByte()
             if (body.size > BYPASS_MODE_END_OFFSET) body[body.size - BYPASS_MODE_END_OFFSET] = if (bypass) 1 else 0
         }
@@ -438,7 +450,8 @@ object TonexMessages {
             cabSimBypass = walk.cabSimBypass,
             bypassMode = walk.bypassMode,
             tempoFromPreset = walk.tempoFromPreset,
-            tunerThru = walk.tunerThru
+            tunerThru = walk.tunerThru,
+            directMonitor = walk.directMonitor
         )
     }
 
@@ -491,7 +504,8 @@ object TonexMessages {
         val cabSimBypass: Boolean,
         val bypassMode: Boolean = false,
         val tempoFromPreset: Boolean = false,
-        val tunerThru: Boolean = true
+        val tunerThru: Boolean = true,
+        val directMonitor: Boolean = true
     )
 
     private fun walkFields(payload: ByteArray, fieldsOffset: Int): FieldsWalk {
@@ -554,7 +568,8 @@ object TonexMessages {
         offset++
 
         val a4 = TaggedValue.decodeU16(payload, offset); offset = a4.nextOffset
-        offset += 1 // directMonitor (byte cru, sempre regravado como ON)
+        val directMonitor = (payload[offset].toInt() and 0xFF) != 0
+        offset += 1 // directMonitor (byte cru)
         val tempoFromPreset = (payload[offset].toInt() and 0xFF) != 0
         offset += 1 // tempoSource
 
@@ -579,7 +594,8 @@ object TonexMessages {
             cabSimBypass = cabSimBypass,
             bypassMode = bypassMode,
             tempoFromPreset = tempoFromPreset,
-            tunerThru = tunerThru
+            tunerThru = tunerThru,
+            directMonitor = directMonitor
         )
     }
 

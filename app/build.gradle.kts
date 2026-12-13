@@ -27,6 +27,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":looper"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.compose.bom))

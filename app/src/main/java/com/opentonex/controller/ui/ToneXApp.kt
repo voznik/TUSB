@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.Loop
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
@@ -93,6 +94,7 @@ private enum class TopLevelDestination(val route: String, @StringRes val labelRe
     PRESETS("presets", R.string.nav_presets),
     TONENET("tonenet", R.string.nav_tonenet),
     TOOLS("tools", R.string.nav_tools),
+    LOOPER("looper", R.string.nav_looper),
     MENU("menu", R.string.nav_menu)
 }
 
@@ -101,6 +103,7 @@ private fun TopLevelDestination.icon() = when (this) {
     TopLevelDestination.PRESETS -> Icons.AutoMirrored.Filled.ViewList
     TopLevelDestination.TONENET -> Icons.Filled.Cloud
     TopLevelDestination.TOOLS -> Icons.Filled.Build
+    TopLevelDestination.LOOPER -> Icons.Filled.Loop
     TopLevelDestination.MENU -> Icons.Filled.Menu
 }
 
@@ -145,7 +148,8 @@ fun ToneXApp(
     onCreateFakeConnection: () -> PedalConnection,
     onResolveCaptureDirectory: () -> File,
     midiController: MidiController? = null,
-    viewModel: PedalViewModel = viewModel()
+    viewModel: PedalViewModel = viewModel(),
+    looperContent: @Composable () -> Unit = {}
 ) {
     var browseToneNetWhileDisconnected by remember { mutableStateOf(false) }
     val connectionState by viewModel.state.collectAsStateWithLifecycle()
@@ -212,7 +216,8 @@ fun ToneXApp(
                 onStopCapture = viewModel::stopCapture,
                 onDisconnect = viewModel::disconnect,
                 midiController = midiController,
-                toneModels = viewModel.toneModels
+                toneModels = viewModel.toneModels,
+                looperContent = looperContent
             )
             val currentError = errorMessage
             if (currentError != null) {
@@ -257,7 +262,8 @@ private fun ConnectedApp(
     onStopCapture: () -> Unit,
     onDisconnect: () -> Unit,
     midiController: MidiController? = null,
-    toneModels: ToneModelLibraryController? = null
+    toneModels: ToneModelLibraryController? = null,
+    looperContent: @Composable () -> Unit = {}
 ) {
     val navController = rememberNavController()
     val destinations = TopLevelDestination.entries
@@ -281,7 +287,7 @@ private fun ConnectedApp(
                     navController, firmwareVersion, pedal, busyState, ampKnobs, effectChain, menuState, onSelectSlot, onLoadPreset, onSwitchMode,
                     onToggleBypass, onToggleCabSimBypass, onAmpKnobChange, onToggleEffect, effectDetail, onEffectControl, onMasterVolumeChange, onGlobalSettingChange,
                     onThemeChange, captureState, onRefreshState, onStartCapture, onStopCapture,
-                    onDisconnect, midiController, toneModels = toneModels, modifier = Modifier.fillMaxSize()
+                    onDisconnect, midiController, toneModels = toneModels, looperContent = looperContent, modifier = Modifier.fillMaxSize()
                 )
             }
         }
@@ -296,7 +302,7 @@ private fun ConnectedApp(
                 navController, firmwareVersion, pedal, busyState, ampKnobs, effectChain, menuState, onSelectSlot, onLoadPreset, onSwitchMode,
                 onToggleBypass, onToggleCabSimBypass, onAmpKnobChange, onToggleEffect, effectDetail, onEffectControl, onMasterVolumeChange, onGlobalSettingChange,
                 onThemeChange, captureState, onRefreshState, onStartCapture, onStopCapture,
-                onDisconnect, midiController, toneModels = toneModels, modifier = Modifier.fillMaxSize().padding(padding)
+                onDisconnect, midiController, toneModels = toneModels, looperContent = looperContent, modifier = Modifier.fillMaxSize().padding(padding)
             )
         }
     }
@@ -330,6 +336,7 @@ private fun ConnectedNavHost(
     onDisconnect: () -> Unit,
     midiController: MidiController? = null,
     toneModels: ToneModelLibraryController? = null,
+    looperContent: @Composable () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     // Apelidos e nomes manuais de amp/cab por preset (persistencia local ao aparelho).
@@ -424,6 +431,7 @@ private fun ConnectedNavHost(
             }
         }
         composable(TopLevelDestination.TOOLS.route) { ToolsScreen() }
+        composable(TopLevelDestination.LOOPER.route) { looperContent() }
         composable(TopLevelDestination.TONENET.route) { ToneNetScreen() }
         composable(TopLevelDestination.MENU.route) {
             MenuScreen(
