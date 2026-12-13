@@ -147,7 +147,7 @@ class LooperControllerTest {
     private val sampleDevices = UsbAudioDevices(
         tonexInput = DetectedAudioDevice(id = 11, name = "TONEX ONE", isUsb = true, vendorId = 0x1963),
         tonexOutput = DetectedAudioDevice(id = 12, name = "TONEX ONE", isUsb = true, vendorId = 0x1963),
-        jydOutput = DetectedAudioDevice(id = 22, name = "JYD USB Audio Device", isUsb = true, vendorId = 0x2ed6, productId = 0x2019)
+        monitorOutput = DetectedAudioDevice(id = 22, name = "JYD USB Audio Device", isUsb = true, vendorId = 0x2ed6, productId = 0x2019)
     )
 
     @Test

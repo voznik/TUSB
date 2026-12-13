@@ -1,5 +1,6 @@
 package com.opentonex.looper.model
 
+import com.opentonex.looper.audio.UsbAudioQuirkProfile
 import com.opentonex.looper.midi.MidiTriggerBinding
 
 enum class RoutingMode(val nativeId: Int) {
@@ -104,9 +105,11 @@ data class DetectedAudioDevice(
 data class UsbAudioDevices(
     val tonexInput: DetectedAudioDevice? = null,
     val tonexOutput: DetectedAudioDevice? = null,
-    val jydOutput: DetectedAudioDevice? = null,
+    val monitorOutput: DetectedAudioDevice? = null,
+    val monitorProfile: UsbAudioQuirkProfile? = null,
+    val availableMonitorOutputs: List<DetectedAudioDevice> = emptyList(),
     val tonexUsbAttached: Boolean = false,
-    val jydUsbAttached: Boolean = false
+    val externalUsbAudioAttached: Boolean = false
 )
 
 data class LooperUiState(

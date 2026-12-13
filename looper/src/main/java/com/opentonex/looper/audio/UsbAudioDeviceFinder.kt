@@ -1,6 +1,7 @@
 package com.opentonex.looper.audio
 
 import android.content.Context
+import android.hardware.usb.UsbConstants
 import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
 import android.media.AudioDeviceCallback
@@ -70,14 +71,29 @@ class UsbAudioDeviceFinder(context: Context) {
         }
 
         val tonexUsbAttached = usbDevices.any { it.vendorId == TONEX_VENDOR_ID }
-        val jydUsbAttached = usbDevices.any { it.vendorId == JYD_VENDOR_ID }
+        val attachedProfiles = usbDevices
+            .filter { it.vendorId != TONEX_VENDOR_ID }
+            .mapNotNull { UsbAudioQuirkProfiles.findByUsb(it.vendorId, it.productId) }
+        val externalUsbAudioAttached = usbDevices.any { usb ->
+            usb.vendorId != TONEX_VENDOR_ID && hasAudioInterface(usb)
+        } || attachedProfiles.isNotEmpty()
 
         _devices.value = matchDevices(
             inputs = inputs,
             outputs = outputs,
             tonexUsbAttached = tonexUsbAttached,
-            jydUsbAttached = jydUsbAttached
+            externalUsbAudioAttached = externalUsbAudioAttached,
+            attachedProfiles = attachedProfiles
         )
+    }
+
+    private fun hasAudioInterface(device: UsbDevice): Boolean {
+        for (i in 0 until device.interfaceCount) {
+            if (device.getInterface(i).interfaceClass == UsbConstants.USB_CLASS_AUDIO) {
+                return true
+            }
+        }
+        return false
     }
 
     fun dumpAllDevicesSummary(): String {
@@ -128,12 +144,13 @@ class UsbAudioDeviceFinder(context: Context) {
             if (byProduct != null) return byProduct
         }
 
-        // Fallback: if only one known audio USB VID is attached, match by name hint
+        // Fallback: match by known VID/name hint or quirk profile
         return usbDevices.firstOrNull { usb ->
-            when (usb.vendorId) {
-                TONEX_VENDOR_ID -> isTonexName(audioProductName)
-                JYD_VENDOR_ID -> isJydName(audioProductName)
-                else -> false
+            if (usb.vendorId == TONEX_VENDOR_ID) {
+                isTonexName(audioProductName)
+            } else {
+                val hint = UsbAudioQuirkProfiles.findByUsb(usb.vendorId, usb.productId)?.nameHint
+                !hint.isNullOrBlank() && audioProductName.contains(hint, ignoreCase = true)
             }
         }
     }
@@ -148,37 +165,46 @@ class UsbAudioDeviceFinder(context: Context) {
 
     companion object {
         const val TONEX_VENDOR_ID = 0x1963
-        const val JYD_VENDOR_ID = 0x2ed6
-        const val JYD_PRODUCT_ID = 0x2019
 
         fun matchDevices(
             inputs: List<DetectedAudioDevice>,
             outputs: List<DetectedAudioDevice>,
             tonexUsbAttached: Boolean = false,
-            jydUsbAttached: Boolean = false
+            externalUsbAudioAttached: Boolean = false,
+            attachedProfiles: List<UsbAudioQuirkProfile> = emptyList()
         ): UsbAudioDevices {
             val usbInputs = inputs.filter { it.isUsb }
             val usbOutputs = outputs.filter { it.isUsb }
 
             val tonexInput = usbInputs.firstOrNull { isTonexDevice(it) }
-                ?: if (tonexUsbAttached) usbInputs.firstOrNull { !isJydDevice(it) } else null
+                ?: if (tonexUsbAttached && !externalUsbAudioAttached) usbInputs.firstOrNull() else null
             val tonexOutput = usbOutputs.firstOrNull { isTonexDevice(it) }
                 ?: if (tonexUsbAttached && tonexInput != null) {
-                    usbOutputs.firstOrNull { it.name == tonexInput.name && !isJydDevice(it) }
+                    usbOutputs.firstOrNull { it.name == tonexInput.name }
                 } else null
-            val jydOutput = usbOutputs.firstOrNull { isJydDevice(it) }
-                ?: if (jydUsbAttached) {
-                    usbOutputs.firstOrNull { out ->
-                        !isTonexDevice(out) && usbInputs.none { it.name == out.name }
-                    }
-                } else null
+
+            val availableMonitorOutputs = usbOutputs.filter { out ->
+                !isTonexDevice(out) && out.id != tonexOutput?.id
+            }
+
+            val monitorOutput = availableMonitorOutputs.firstOrNull {
+                UsbAudioQuirkProfiles.findByDevice(it) != null
+            } ?: availableMonitorOutputs.firstOrNull { out ->
+                // Prefer playback-only USB DACs (e.g., 3.5mm adapters) over secondary duplex interfaces
+                usbInputs.none { it.name == out.name }
+            } ?: availableMonitorOutputs.firstOrNull()
+
+            val monitorProfile = monitorOutput?.let { UsbAudioQuirkProfiles.findByDevice(it) }
+                ?: if (monitorOutput != null && attachedProfiles.size == 1) attachedProfiles.first() else null
 
             return UsbAudioDevices(
                 tonexInput = tonexInput,
                 tonexOutput = tonexOutput,
-                jydOutput = jydOutput,
+                monitorOutput = monitorOutput,
+                monitorProfile = monitorProfile,
+                availableMonitorOutputs = availableMonitorOutputs,
                 tonexUsbAttached = tonexUsbAttached,
-                jydUsbAttached = jydUsbAttached
+                externalUsbAudioAttached = externalUsbAudioAttached || monitorOutput != null
             )
         }
 
@@ -187,20 +213,8 @@ class UsbAudioDeviceFinder(context: Context) {
             return isTonexName(device.name)
         }
 
-        private fun isJydDevice(device: DetectedAudioDevice): Boolean {
-            if (device.vendorId == JYD_VENDOR_ID &&
-                (device.productId == null || device.productId == JYD_PRODUCT_ID)
-            ) {
-                return true
-            }
-            return isJydName(device.name)
-        }
-
         private fun isTonexName(name: String): Boolean =
             name.contains("TONEX", ignoreCase = true) ||
                 name.contains("IK Multimedia", ignoreCase = true)
-
-        private fun isJydName(name: String): Boolean =
-            name.contains("JYD", ignoreCase = true)
     }
 }

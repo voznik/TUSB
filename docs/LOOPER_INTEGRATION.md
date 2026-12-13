@@ -26,8 +26,8 @@ All DSP, Oboe/JNI, `usbfs` USB audio, ForegroundService, and Compose Looper UI l
   - `intf 2`: UAC2 AudioControl (`clockSourceId = 7`).
   - `intf 3` `alt 1`: UAC2 Record ISO IN — `ep 0x84`, `attributes = 5` (Async), `maxPacketSize = 56`, `interval = 1`, `subslotSize = 4` (`S32_LE`), `bitResolution = 24`, `channels = 2`, `44100 Hz`.
   - `intf 4` `alt 1`: UAC2 Playback ISO OUT — `ep 0x03` (`maxPacketSize = 56`, `subslotSize = 4`, `24-bit`, `2 ch`) + feedback `ep 0x83` (`attributes = 0x11`, ignored by `Uac2DescriptorParser`).
-- **3-in-1 Hub (`0x214b:7250`) + `JYD USB Audio Device` (`0x2ed6:0x2019`, Playback-only):**
-  - Appears in `AudioManager` as `TYPE_USB_HEADSET` (`id = 638`, `USB-Audio - USB Audio Device`, `addr = card=2;device=0`) only when 3.5mm jack is plugged in.
+- **3-in-1 Hub (`0x214b:7250`) + External USB Monitor DAC (`0x2ed6:0x2019` JYD or any USB-C DAC):**
+  - `UsbAudioDeviceFinder` selects any non-ToneX USB output automatically (preferring known `UsbAudioQuirkProfiles`, then playback-only USB DACs, then any other USB output). `JYD` requires no custom driver—only a 1-row `UsbAudioQuirkProfile` entry (`hasJackDetectDisconnect = true`).
 
 ### 2.2 Android `UsbAlsaManager` Conflict & Solution
 Android's `UsbAlsaManager` exposes only **one** USB Audio card to `AudioManager`/Oboe at a time. When JYD (`card=2`) is active, ToneX One (`card=1`) is hidden from `AudioManager`, causing naive Oboe input streams to fall back to the phone microphone (`id = 21`).

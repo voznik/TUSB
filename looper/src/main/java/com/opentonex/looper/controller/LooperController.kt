@@ -120,8 +120,11 @@ class LooperController(
         val inputId = devices.tonexInput?.id ?: UNSPECIFIED_DEVICE_ID
         val outputId = when (state.routingMode) {
             RoutingMode.MODE_A_DIRECT_RETURN -> devices.tonexOutput?.id ?: UNSPECIFIED_DEVICE_ID
-            RoutingMode.MODE_B_ADAPTER_PASSTHROUGH -> devices.jydOutput?.id ?: UNSPECIFIED_DEVICE_ID
+            RoutingMode.MODE_B_ADAPTER_PASSTHROUGH -> devices.monitorOutput?.id ?: UNSPECIFIED_DEVICE_ID
         }
+        val effectiveUseI16 = state.useI16Fallback ||
+            (state.routingMode == RoutingMode.MODE_B_ADAPTER_PASSTHROUGH &&
+                devices.monitorProfile?.recommendI16Fallback == true)
 
         applyRoutingPreconditions(handle, state.routingMode, state)
 
@@ -183,14 +186,17 @@ class LooperController(
                     bitResolution = opened.recordStream.bitResolution,
                     channels = opened.recordStream.channels,
                     outputDeviceId = outputId,
-                    useI16Fallback = state.useI16Fallback
+                    useI16Fallback = effectiveUseI16
                 )
                 if (usbfsResult == 0) {
                     LooperAudioService.start(appContext)
+                    val outLabel = devices.monitorProfile?.displayName
+                        ?: devices.monitorOutput?.name?.ifBlank { "USB Monitor" }
+                        ?: "USB Monitor"
                     _uiState.update {
                         it.copy(
                             engineRunning = true,
-                            statusMessage = "Running (Mode B — ToneX USBFS ISO + JYD Oboe)"
+                            statusMessage = "Running (Mode B — ToneX USBFS + $outLabel)"
                         )
                     }
                     startPolling()
@@ -210,7 +216,7 @@ class LooperController(
             routingMode = state.routingMode,
             inputDeviceId = inputId,
             outputDeviceId = outputId,
-            useI16Fallback = state.useI16Fallback
+            useI16Fallback = effectiveUseI16
         )
 
         if (result == 0) {
@@ -218,8 +224,8 @@ class LooperController(
             val status = when {
                 usbfsFallbackWarning != null ->
                     "Running (${modeLabel(state.routingMode)}) — Warning: $usbfsFallbackWarning"
-                devices.tonexInput == null && devices.tonexUsbAttached && devices.jydOutput != null ->
-                    "Warning: ToneX USB Audio hidden by Android (JYD 3.5mm holds single USB Audio slot) — input fell back to phone mic!"
+                devices.tonexInput == null && devices.tonexUsbAttached && devices.monitorOutput != null ->
+                    "Warning: ToneX USB Audio hidden by Android (external USB audio holds single slot) — input fell back to phone mic!"
                 devices.tonexInput == null ->
                     "Running (${modeLabel(state.routingMode)}) — Warning: ToneX USB Input not found (using phone mic)"
                 else ->

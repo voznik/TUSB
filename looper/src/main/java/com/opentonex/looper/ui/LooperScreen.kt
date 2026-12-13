@@ -475,7 +475,7 @@ fun LooperScreen(
                     FilterChip(
                         selected = uiState.routingMode == RoutingMode.MODE_B_ADAPTER_PASSTHROUGH,
                         onClick = { controller.setRoutingMode(RoutingMode.MODE_B_ADAPTER_PASSTHROUGH) },
-                        label = { Text("Mode B (3.5mm JYD)", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        label = { Text("Mode B (USB Monitor)", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -492,13 +492,17 @@ fun LooperScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    val monitorLabel = buildString {
+                        append(devices.monitorOutput?.name?.ifBlank { "USB Audio" } ?: "Not detected")
+                        devices.monitorProfile?.let { append(" [${it.displayName}]") }
+                    }
                     Text(
-                        text = "JYD Out: ${devices.jydOutput?.name ?: "Not detected"}",
+                        text = "Monitor Out: $monitorLabel",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "USB Bus: ToneX=${devices.tonexUsbAttached}, JYD=${devices.jydUsbAttached}",
+                        text = "USB Bus: ToneX=${devices.tonexUsbAttached}, ExtAudio=${devices.externalUsbAudioAttached}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
